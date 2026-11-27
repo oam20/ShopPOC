@@ -1,6 +1,7 @@
 import base64
 import json
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 
 from redis.exceptions import RedisError
@@ -25,6 +26,20 @@ logger = get_logger(__name__)
 
 CATEGORIES_CACHE_KEY = "catalog:categories:v1"
 CATEGORIES_CACHE_TTL_SEC = 300
+
+
+@dataclass(frozen=True)
+class VariantCartInfo:
+    variant_id: uuid.UUID
+    sku: str
+    variant_name: str | None
+    product_id: uuid.UUID
+    product_name: str
+    product_slug: str
+    price_cents: int
+    compare_at_price_cents: int | None
+    currency: str
+    image_url: str | None
 
 
 def _resolve_image_url(storage_key: str) -> str:
@@ -167,6 +182,29 @@ class CatalogService:
             images=images,
             variants=variants,
         )
+
+    def get_variants_info_map(self, variant_ids: list[uuid.UUID]) -> dict[uuid.UUID, VariantCartInfo]:
+        """Service interface for Cart/Orders to read current prices without touching Catalog tables."""
+        variants = self.repo.get_active_variants_by_ids(variant_ids)
+        result: dict[uuid.UUID, VariantCartInfo] = {}
+        for v in variants:
+            product = v.product
+            primary_img = next((img for img in product.images if img.is_primary), None)
+            if primary_img is None and product.images:
+                primary_img = product.images[0]
+            result[v.id] = VariantCartInfo(
+                variant_id=v.id,
+                sku=v.sku,
+                variant_name=v.name,
+                product_id=product.id,
+                product_name=product.name,
+                product_slug=product.slug,
+                price_cents=v.price_cents,
+                compare_at_price_cents=v.compare_at_price_cents,
+                currency=v.currency.strip(),
+                image_url=_resolve_image_url(primary_img.storage_key) if primary_img else None,
+            )
+        return result
 
     @staticmethod
     def _to_summary(product: Product, availability_map: dict[uuid.UUID, int]) -> ProductSummary:

@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.modules.catalog.models import Category, Product
+from app.modules.catalog.models import Category, Product, ProductVariant
 
 
 class CatalogRepository:
@@ -83,3 +83,18 @@ class CatalogRepository:
             .where(Product.slug == slug, Product.is_active.is_(True))
         )
         return self.db.scalar(stmt)
+
+    def get_active_variants_by_ids(self, variant_ids: list[uuid.UUID]) -> list[ProductVariant]:
+        if not variant_ids:
+            return []
+        stmt = (
+            select(ProductVariant)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .options(joinedload(ProductVariant.product).selectinload(Product.images))
+            .where(
+                ProductVariant.id.in_(variant_ids),
+                ProductVariant.is_active.is_(True),
+                Product.is_active.is_(True),
+            )
+        )
+        return list(self.db.scalars(stmt).unique().all())

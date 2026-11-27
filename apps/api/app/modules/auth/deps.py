@@ -30,6 +30,29 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return AuthService(db).get_active_user(user_id)
 
 
+def get_optional_current_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+    """Return the current active user if a valid access_token cookie is present, else None."""
+    token = request.cookies.get(ACCESS_COOKIE_NAME)
+    if not token:
+        return None
+    try:
+        payload = decode_access_token(token)
+        user_id = uuid.UUID(str(payload["sub"]))
+        return AuthService(db).get_active_user(user_id)
+    except (jwt.PyJWTError, KeyError, ValueError, UnauthorizedError):
+        return None
+
+
+def get_current_user_id(current_user: User = Depends(get_current_user)) -> uuid.UUID:
+    return current_user.id
+
+
+def get_optional_user_id(
+    current_user: User | None = Depends(get_optional_current_user),
+) -> uuid.UUID | None:
+    return current_user.id if current_user else None
+
+
 def require_role(*roles: str) -> Callable[[User], User]:
     """Dependency factory that enforces user role membership (e.g. require_role('admin'))."""
 

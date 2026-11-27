@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -51,3 +52,26 @@ def decode_access_token(token: str) -> dict[str, object]:
     """Decode and validate a JWT access token; raises jwt.PyJWTError on failure."""
     settings = get_settings()
     return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+
+
+def sign_cookie_value(value: str) -> str:
+    """Sign an identifier (e.g. guest cart_id) with HMAC-SHA256 so clients cannot forge it."""
+    settings = get_settings()
+    sig = hmac.new(
+        settings.jwt_secret.encode("utf-8"),
+        value.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:32]
+    return f"{value}.{sig}"
+
+
+def verify_signed_cookie_value(signed: str | None) -> str | None:
+    """Verify an HMAC-signed cookie value and return the original payload, or None."""
+    if not signed or "." not in signed:
+        return None
+    value, provided_sig = signed.rsplit(".", 1)
+    expected = sign_cookie_value(value)
+    _, expected_sig = expected.rsplit(".", 1)
+    if hmac.compare_digest(provided_sig, expected_sig):
+        return value
+    return None

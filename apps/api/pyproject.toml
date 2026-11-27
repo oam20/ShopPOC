@@ -6,7 +6,7 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.params.Depends"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.params.Depends", "fastapi.Query", "fastapi.params.Query"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -33,17 +33,37 @@ name = "Domain services must not import FastAPI / HTTP layer"
 type = "forbidden"
 source_modules = [
     "app.modules.auth.service",
+    "app.modules.cart.service",
     "app.modules.catalog.service",
     "app.modules.inventory.service",
+    "app.modules.search.service",
 ]
 forbidden_modules = ["fastapi"]
 
 [[tool.importlinter.contracts]]
-name = "Catalog can call Inventory service only (never repo or models)"
+name = "Catalog and Search can call Inventory service only (never repo or models)"
 type = "forbidden"
 allow_indirect_imports = true
-source_modules = ["app.modules.catalog"]
+source_modules = [
+    "app.modules.catalog",
+    "app.modules.search",
+]
 forbidden_modules = [
+    "app.modules.inventory.repo",
+    "app.modules.inventory.models",
+    "app.modules.auth.repo",
+    "app.modules.auth.models",
+    "app.modules.cart",
+]
+
+[[tool.importlinter.contracts]]
+name = "Cart can call Catalog and Inventory services only (never repo or models)"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.modules.cart"]
+forbidden_modules = [
+    "app.modules.catalog.repo",
+    "app.modules.catalog.models",
     "app.modules.inventory.repo",
     "app.modules.inventory.models",
     "app.modules.auth.repo",
@@ -51,10 +71,12 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Inventory must not depend on Catalog or Auth (no cycles)"
+name = "Inventory must not depend on Catalog, Search, Cart, or Auth (no cycles)"
 type = "forbidden"
 source_modules = ["app.modules.inventory"]
 forbidden_modules = [
+    "app.modules.cart",
     "app.modules.catalog",
+    "app.modules.search",
     "app.modules.auth",
 ]

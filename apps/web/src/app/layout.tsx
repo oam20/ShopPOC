@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { CartDrawer } from "@/components/cart-drawer";
 import { Navbar } from "@/components/navbar";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -15,10 +16,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <Providers>
           <div className="flex min-h-screen flex-col">
-            <Navbar />
+            <Suspense fallback={<div className="h-16 border-b border-slate-200 bg-white" />}>
+              <Navbar />
+            </Suspense>
+            <CartDrawer />
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
             <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
-              E-Commerce Platform POC · Phase 0 Foundation
+              E-Commerce Platform POC · Phase 2 Search &amp; Cart
             </footer>
           </div>
         </Providers>

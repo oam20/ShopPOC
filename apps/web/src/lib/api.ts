@@ -96,6 +96,48 @@ export interface ProductDetail {
   variants: ProductVariantPublic[];
 }
 
+export type SearchSortOption = "relevance" | "newest" | "price_asc" | "price_desc" | "rating";
+
+export interface SearchResponse {
+  items: ProductSummary[];
+  next_cursor: string | null;
+  query: string | null;
+}
+
+export interface SearchSuggestion {
+  name: string;
+  slug: string;
+  category_name: string;
+  price_from_cents: number;
+  currency: string;
+  primary_image_url: string | null;
+}
+
+export interface CartItemPublic {
+  id: string;
+  variant_id: string;
+  sku: string;
+  product_name: string;
+  product_slug: string;
+  variant_name: string | null;
+  image_url: string | null;
+  unit_price_cents: number;
+  compare_at_price_cents: number | null;
+  currency: string;
+  quantity: number;
+  line_total_cents: number;
+  available_stock: number;
+  in_stock: boolean;
+}
+
+export interface CartPublic {
+  mode: "user" | "guest";
+  items: CartItemPublic[];
+  total_quantity: number;
+  subtotal_cents: number;
+  currency: string;
+}
+
 async function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
@@ -204,4 +246,59 @@ export const catalogApi = {
     return apiFetch<ProductListResponse>(`/api/v1/products${qs ? `?${qs}` : ""}`);
   },
   getProduct: (slug: string) => apiFetch<ProductDetail>(`/api/v1/products/${slug}`),
+};
+
+export const searchApi = {
+  search: (params?: {
+    q?: string | null;
+    category?: string | null;
+    min_price?: number | null;
+    max_price?: number | null;
+    min_rating?: number | null;
+    sort?: SearchSortOption;
+    cursor?: string | null;
+    limit?: number;
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.q) query.set("q", params.q);
+    if (params?.category) query.set("category", params.category);
+    if (params?.min_price !== undefined && params?.min_price !== null) {
+      query.set("min_price", String(params.min_price));
+    }
+    if (params?.max_price !== undefined && params?.max_price !== null) {
+      query.set("max_price", String(params.max_price));
+    }
+    if (params?.min_rating !== undefined && params?.min_rating !== null) {
+      query.set("min_rating", String(params.min_rating));
+    }
+    if (params?.sort) query.set("sort", params.sort);
+    if (params?.cursor) query.set("cursor", params.cursor);
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return apiFetch<SearchResponse>(`/api/v1/search${qs ? `?${qs}` : ""}`);
+  },
+  suggest: (q: string) =>
+    apiFetch<SearchSuggestion[]>(`/api/v1/search/suggest?q=${encodeURIComponent(q)}`),
+};
+
+export const cartApi = {
+  get: () => apiFetch<CartPublic>("/api/v1/cart"),
+  addItem: (variantId: string, quantity = 1) =>
+    apiFetch<CartPublic>("/api/v1/cart/items", {
+      method: "POST",
+      body: JSON.stringify({ variant_id: variantId, quantity }),
+    }),
+  updateItem: (itemId: string, quantity: number) =>
+    apiFetch<CartPublic>(`/api/v1/cart/items/${itemId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ quantity }),
+    }),
+  removeItem: (itemId: string) =>
+    apiFetch<CartPublic>(`/api/v1/cart/items/${itemId}`, {
+      method: "DELETE",
+    }),
+  merge: () =>
+    apiFetch<CartPublic>("/api/v1/cart/merge", {
+      method: "POST",
+    }),
 };

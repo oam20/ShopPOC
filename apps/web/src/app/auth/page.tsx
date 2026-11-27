@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ApiError, authApi } from "@/lib/api";
+import { ApiError, authApi, cartApi } from "@/lib/api";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -16,10 +16,19 @@ export default function AuthPage() {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (mode === "register") {
-        return authApi.register({ email, password, full_name: fullName });
+      const auth =
+        mode === "register"
+          ? await authApi.register({ email, password, full_name: fullName })
+          : await authApi.login({ email, password });
+
+      // Automatically merge any guest Redis cart into the user's persistent DB cart
+      try {
+        const mergedCart = await cartApi.merge();
+        queryClient.setQueryData(["cart"], mergedCart);
+      } catch {
+        queryClient.invalidateQueries({ queryKey: ["cart"] });
       }
-      return authApi.login({ email, password });
+      return auth;
     },
     onSuccess: (data) => {
       setErrorMessage(null);

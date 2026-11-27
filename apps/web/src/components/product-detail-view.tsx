@@ -1,16 +1,33 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import type { ProductDetail, ProductVariantPublic } from "@/lib/api";
+import { ApiError, cartApi, type ProductDetail, type ProductVariantPublic } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { useUiStore } from "@/stores/ui-store";
 
 export function ProductDetailView({ product }: { product: ProductDetail }) {
+  const queryClient = useQueryClient();
+  const openCartDrawer = useUiStore((s) => s.openCartDrawer);
   const initialVariant =
     product.variants.find((v) => v.in_stock) ?? product.variants[0] ?? null;
   const [selectedVariant, setSelectedVariant] = useState<ProductVariantPublic | null>(
     initialVariant,
   );
+  const [cartError, setCartError] = useState<string | null>(null);
+
+  const addToCartMutation = useMutation({
+    mutationFn: (variantId: string) => cartApi.addItem(variantId, 1),
+    onSuccess: (updatedCart) => {
+      setCartError(null);
+      queryClient.setQueryData(["cart"], updatedCart);
+      openCartDrawer();
+    },
+    onError: (err) => {
+      setCartError(err instanceof ApiError ? err.message : "Could not add item to cart");
+    },
+  });
 
   const primaryImage =
     product.images.find((img) => img.is_primary) ?? product.images[0] ?? null;
@@ -133,15 +150,23 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
             </div>
           )}
 
-          <div className="pt-2">
+          <div className="space-y-2 pt-2">
+            {cartError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {cartError}
+              </div>
+            )}
             <button
               type="button"
-              disabled
-              className="w-full cursor-not-allowed rounded-lg bg-slate-200 px-5 py-3 text-sm font-semibold text-slate-600"
+              disabled={!selectedVariant?.in_stock || addToCartMutation.isPending}
+              onClick={() => selectedVariant && addToCartMutation.mutate(selectedVariant.id)}
+              className="w-full rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
             >
-              {selectedVariant?.in_stock
-                ? "Add to Cart (Coming in Phase 2)"
-                : "Currently Out of Stock"}
+              {addToCartMutation.isPending
+                ? "Adding to cart..."
+                : selectedVariant?.in_stock
+                  ? "Add to Cart"
+                  : "Currently Out of Stock"}
             </button>
           </div>
 
