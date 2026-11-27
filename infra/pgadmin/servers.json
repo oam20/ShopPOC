@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "E-Commerce Local Postgres",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "shop",
+      "Username": "shop",
+      "SSLMode": "prefer"
+    }
+  }
+}

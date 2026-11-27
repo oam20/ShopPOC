@@ -1,0 +1,42 @@
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.params.Depends"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core must never import from modules"
+type = "forbidden"
+source_modules = ["app.core"]
+forbidden_modules = ["app.modules"]
+
+[[tool.importlinter.contracts]]
+name = "Domain services must not import FastAPI / HTTP layer"
+type = "forbidden"
+source_modules = ["app.modules.auth.service"]
+forbidden_modules = ["fastapi"]
+
+[[tool.importlinter.contracts]]
+name = "Domain modules remain independent (only import via allowed seams)"
+type = "independence"
+modules = [
+    "app.modules.auth",
+]
