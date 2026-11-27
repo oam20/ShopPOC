@@ -4,6 +4,8 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 import app.modules.auth.models  # noqa: F401 - register ORM models for Alembic metadata
+import app.modules.catalog.models  # noqa: F401
+import app.modules.inventory.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.db import Base
 

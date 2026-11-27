@@ -13,6 +13,7 @@ from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.redis import check_redis_health
 from app.modules.auth.router import router as auth_router
+from app.modules.catalog.router import router as catalog_router
 
 
 def create_app() -> FastAPI:
@@ -82,6 +83,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
 
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(catalog_router, prefix="/api/v1")
 
     @app.get("/healthz", tags=["ops"])
     def healthz() -> dict[str, str]:

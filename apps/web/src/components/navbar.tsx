@@ -40,6 +40,9 @@ export function Navbar() {
           <Link href="/" className="text-slate-600 hover:text-slate-900">
             Home
           </Link>
+          <Link href="/products" className="text-slate-600 hover:text-slate-900">
+            Shop
+          </Link>
           {isLoading ? (
             <span className="text-slate-400">Checking session...</span>
           ) : user ? (

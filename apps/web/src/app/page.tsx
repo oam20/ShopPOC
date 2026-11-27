@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { ProductListResponse } from "@/lib/api";
+import { ProductCard } from "@/components/product-card";
 
 export const dynamic = "force-dynamic";
 
@@ -11,24 +13,34 @@ interface ReadyzResponse {
   };
 }
 
-async function fetchBackendReadiness(): Promise<ReadyzResponse | null> {
+async function fetchHomeData(): Promise<{
+  readiness: ReadyzResponse | null;
+  featured: ProductListResponse;
+}> {
   const internalApiUrl = process.env.INTERNAL_API_URL || "http://api:8000";
   try {
-    const res = await fetch(`${internalApiUrl}/readyz`, { cache: "no-store" });
-    return (await res.json()) as ReadyzResponse;
+    const [readyRes, prodRes] = await Promise.all([
+      fetch(`${internalApiUrl}/readyz`, { cache: "no-store" }),
+      fetch(`${internalApiUrl}/api/v1/products?limit=3`, { cache: "no-store" }),
+    ]);
+    const readiness = readyRes.ok ? ((await readyRes.json()) as ReadyzResponse) : null;
+    const featured = prodRes.ok
+      ? ((await prodRes.json()) as ProductListResponse)
+      : { items: [], next_cursor: null };
+    return { readiness, featured };
   } catch {
-    return null;
+    return { readiness: null, featured: { items: [], next_cursor: null } };
   }
 }
 
 export default async function HomePage() {
-  const readiness = await fetchBackendReadiness();
+  const { readiness, featured } = await fetchHomeData();
 
   return (
     <div className="space-y-8">
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-          Phase 0 · Foundation Shell
+          Phase 1 · Auth &amp; Catalog
         </span>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
           E-Commerce Platform POC
@@ -41,10 +53,16 @@ export default async function HomePage() {
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
-            href="/auth"
+            href="/products"
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
           >
-            Test Auth (Register / Login)
+            Browse Catalog
+          </Link>
+          <Link
+            href="/auth"
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Sign in / Register
           </Link>
           <a
             href="http://localhost:8000/docs"
@@ -52,9 +70,33 @@ export default async function HomePage() {
             rel="noreferrer"
             className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            Open FastAPI Swagger Docs
+            FastAPI Swagger Docs
           </a>
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-slate-900">Featured Products</h2>
+          <Link
+            href="/products"
+            className="text-sm font-medium text-indigo-700 hover:text-indigo-900"
+          >
+            View all products →
+          </Link>
+        </div>
+
+        {featured.items.length > 0 ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.items.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            No products seeded yet. Run <code>make seed</code> to load demo catalog data.
+          </div>
+        )}
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">

@@ -30,6 +30,72 @@ export interface AuthResponse {
   user: UserPublic;
 }
 
+export interface CategoryPublic {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  sort_order: number;
+}
+
+export interface ProductSummary {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string | null;
+  category_name: string;
+  category_slug: string;
+  price_from_cents: number;
+  compare_at_price_cents: number | null;
+  currency: string;
+  primary_image_url: string | null;
+  avg_rating: string;
+  review_count: number;
+  in_stock: boolean;
+}
+
+export interface ProductListResponse {
+  items: ProductSummary[];
+  next_cursor: string | null;
+}
+
+export interface ProductImagePublic {
+  id: string;
+  variant_id: string | null;
+  storage_key: string;
+  url: string;
+  alt_text: string | null;
+  sort_order: number;
+  is_primary: boolean;
+}
+
+export interface ProductVariantPublic {
+  id: string;
+  sku: string;
+  name: string | null;
+  options: Record<string, string>;
+  price_cents: number;
+  compare_at_price_cents: number | null;
+  currency: string;
+  available_stock: number;
+  in_stock: boolean;
+}
+
+export interface ProductDetail {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string | null;
+  description: string | null;
+  attributes: Record<string, string | number | boolean>;
+  category: CategoryPublic;
+  avg_rating: string;
+  review_count: number;
+  images: ProductImagePublic[];
+  variants: ProductVariantPublic[];
+}
+
 async function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
@@ -125,4 +191,17 @@ export const authApi = {
     apiFetch<void>("/api/v1/auth/logout", {
       method: "POST",
     }),
+};
+
+export const catalogApi = {
+  listCategories: () => apiFetch<CategoryPublic[]>("/api/v1/categories"),
+  listProducts: (params?: { category?: string | null; cursor?: string | null; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.category) query.set("category", params.category);
+    if (params?.cursor) query.set("cursor", params.cursor);
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    return apiFetch<ProductListResponse>(`/api/v1/products${qs ? `?${qs}` : ""}`);
+  },
+  getProduct: (slug: string) => apiFetch<ProductDetail>(`/api/v1/products/${slug}`),
 };

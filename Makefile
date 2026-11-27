@@ -1,6 +1,6 @@
 COMPOSE = docker-compose --env-file .env.local -f infra/docker-compose.yml
 
-.PHONY: up down ps logs migrate db-shell test lint web-check
+.PHONY: up down ps logs migrate seed db-shell test lint web-check
 
 up:
 	$(COMPOSE) up -d --build
@@ -16,6 +16,9 @@ logs:
 
 migrate:
 	$(COMPOSE) run --rm migrate
+
+seed:
+	$(COMPOSE) run --rm api python -m app.scripts.seed
 
 db-shell:
 	docker exec -it shop-postgres psql -U shop -d shop
