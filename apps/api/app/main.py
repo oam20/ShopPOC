@@ -15,6 +15,8 @@ from app.core.redis import check_redis_health
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
+from app.modules.orders.router import router as orders_router
+from app.modules.orders.webhook_router import router as webhooks_router
 from app.modules.search.router import router as search_router
 
 
@@ -88,6 +90,8 @@ def create_app() -> FastAPI:
     app.include_router(catalog_router, prefix="/api/v1")
     app.include_router(search_router, prefix="/api/v1")
     app.include_router(cart_router, prefix="/api/v1")
+    app.include_router(orders_router, prefix="/api/v1")
+    app.include_router(webhooks_router, prefix="/api/v1")
 
     @app.get("/healthz", tags=["ops"])
     def healthz() -> dict[str, str]:

@@ -61,3 +61,7 @@ class CartRepository:
             CartItem.variant_id.in_(variant_ids),
         )
         self.db.execute(stmt)
+
+    def clear_cart(self, cart_id: uuid.UUID) -> None:
+        stmt = delete(CartItem).where(CartItem.cart_id == cart_id)
+        self.db.execute(stmt)

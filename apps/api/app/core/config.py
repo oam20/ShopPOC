@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     reservation_ttl_min: int = 15
     default_currency: str = "INR"
 
+    # Stripe (ADR-004)
+    stripe_secret_key: str = "sk_test_replace_me"
+    stripe_webhook_secret: str = "whsec_replace_me"
+    stripe_publishable_key: str = "pk_test_replace_me"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allowed_origins.split(",") if origin.strip()]

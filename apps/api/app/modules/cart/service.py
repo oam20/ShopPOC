@@ -270,3 +270,9 @@ class CartService:
         self.db.commit()
         self._clear_guest_map(guest_cart_id)
         return self.get_cart(user_id=user_id, guest_cart_id=None)
+
+    def clear_user_cart_in_tx(self, user_id: uuid.UUID) -> None:
+        """Clear a user's DB cart inside the caller's open checkout transaction (no commit)."""
+        cart = self.repo.get_cart_by_user(user_id)
+        if cart is not None:
+            self.repo.clear_cart(cart.id)

@@ -6,7 +6,14 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.params.Depends", "fastapi.Query", "fastapi.params.Query"]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.params.Depends",
+    "fastapi.Query",
+    "fastapi.params.Query",
+    "fastapi.Header",
+    "fastapi.params.Header",
+]
 
 [tool.mypy]
 python_version = "3.12"
@@ -36,6 +43,8 @@ source_modules = [
     "app.modules.cart.service",
     "app.modules.catalog.service",
     "app.modules.inventory.service",
+    "app.modules.orders.service",
+    "app.modules.payments.service",
     "app.modules.search.service",
 ]
 forbidden_modules = ["fastapi"]
@@ -54,6 +63,7 @@ forbidden_modules = [
     "app.modules.auth.repo",
     "app.modules.auth.models",
     "app.modules.cart",
+    "app.modules.orders",
 ]
 
 [[tool.importlinter.contracts]]
@@ -68,15 +78,49 @@ forbidden_modules = [
     "app.modules.inventory.models",
     "app.modules.auth.repo",
     "app.modules.auth.models",
+    "app.modules.orders",
 ]
 
 [[tool.importlinter.contracts]]
-name = "Inventory must not depend on Catalog, Search, Cart, or Auth (no cycles)"
+name = "Orders can call allowed services only (never another repo or models)"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.modules.orders"]
+forbidden_modules = [
+    "app.modules.cart.repo",
+    "app.modules.cart.models",
+    "app.modules.catalog.repo",
+    "app.modules.catalog.models",
+    "app.modules.inventory.repo",
+    "app.modules.inventory.models",
+    "app.modules.payments.repo",
+    "app.modules.payments.models",
+    "app.modules.auth.repo",
+    "app.modules.auth.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Payments must remain independent of all other domain modules (no cycles)"
+type = "forbidden"
+source_modules = ["app.modules.payments"]
+forbidden_modules = [
+    "app.modules.auth",
+    "app.modules.cart",
+    "app.modules.catalog",
+    "app.modules.inventory",
+    "app.modules.orders",
+    "app.modules.search",
+]
+
+[[tool.importlinter.contracts]]
+name = "Inventory must not depend on Catalog, Search, Cart, Orders, Payments, or Auth (no cycles)"
 type = "forbidden"
 source_modules = ["app.modules.inventory"]
 forbidden_modules = [
     "app.modules.cart",
     "app.modules.catalog",
+    "app.modules.orders",
+    "app.modules.payments",
     "app.modules.search",
     "app.modules.auth",
 ]

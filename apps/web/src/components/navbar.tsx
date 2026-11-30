@@ -157,6 +157,12 @@ export function Navbar() {
             <span className="text-slate-400">...</span>
           ) : user ? (
             <div className="flex items-center gap-2">
+              <Link
+                href="/orders"
+                className="rounded-md px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Orders
+              </Link>
               <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 md:inline">
                 {user.full_name}
               </span>

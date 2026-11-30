@@ -138,6 +138,73 @@ export interface CartPublic {
   currency: string;
 }
 
+export interface ShippingAddressInput {
+  full_name: string;
+  phone: string;
+  line1: string;
+  line2?: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+}
+
+export interface OrderItemPublic {
+  id: string;
+  variant_id: string;
+  product_name: string;
+  variant_name: string | null;
+  sku: string;
+  unit_price_cents: number;
+  quantity: number;
+  line_total_cents: number;
+}
+
+export interface OrderStatusHistoryPublic {
+  id: number;
+  from_status: string | null;
+  to_status: string;
+  reason: string | null;
+  created_at: string;
+}
+
+export interface OrderSummary {
+  id: string;
+  order_number: string;
+  status: string;
+  currency: string;
+  total_cents: number;
+  placed_at: string | null;
+  created_at: string;
+}
+
+export interface OrderDetail {
+  id: string;
+  order_number: string;
+  user_id: string;
+  status: string;
+  currency: string;
+  subtotal_cents: number;
+  discount_cents: number;
+  shipping_cents: number;
+  tax_cents: number;
+  total_cents: number;
+  shipping_address: ShippingAddressInput;
+  customer_email: string;
+  placed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  items: OrderItemPublic[];
+  history: OrderStatusHistoryPublic[];
+}
+
+export interface CheckoutResponse {
+  order: OrderDetail;
+  payment_intent_id: string | null;
+  client_secret: string | null;
+  payment_mode: string;
+}
+
 async function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
@@ -301,4 +368,29 @@ export const cartApi = {
     apiFetch<CartPublic>("/api/v1/cart/merge", {
       method: "POST",
     }),
+};
+
+export const ordersApi = {
+  checkout: (shippingAddress: ShippingAddressInput, idempotencyKey: string) =>
+    apiFetch<CheckoutResponse>("/api/v1/checkout", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ shipping_address: shippingAddress }),
+    }),
+  list: () => apiFetch<OrderSummary[]>("/api/v1/orders"),
+  get: (orderId: string) => apiFetch<OrderDetail>(`/api/v1/orders/${orderId}`),
+  cancel: (orderId: string) =>
+    apiFetch<OrderDetail>(`/api/v1/orders/${orderId}/cancel`, {
+      method: "POST",
+    }),
+  simulateMockPayment: (orderId: string, outcome: "succeed" | "fail") =>
+    apiFetch<{ received: boolean; duplicate: boolean; event_type?: string }>(
+      "/api/v1/payments/mock-complete",
+      {
+        method: "POST",
+        body: JSON.stringify({ order_id: orderId, outcome }),
+      },
+    ),
 };

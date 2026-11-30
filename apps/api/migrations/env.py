@@ -3,10 +3,14 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.core.events  # noqa: F401
+import app.core.idempotency  # noqa: F401
 import app.modules.auth.models  # noqa: F401 - register ORM models for Alembic metadata
 import app.modules.cart.models  # noqa: F401
 import app.modules.catalog.models  # noqa: F401
 import app.modules.inventory.models  # noqa: F401
+import app.modules.orders.models  # noqa: F401
+import app.modules.payments.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.db import Base
 

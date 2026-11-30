@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import jwt
 from fastapi import Depends, Request
@@ -51,6 +52,17 @@ def get_optional_user_id(
     current_user: User | None = Depends(get_optional_current_user),
 ) -> uuid.UUID | None:
     return current_user.id if current_user else None
+
+
+@dataclass(frozen=True)
+class AuthPrincipal:
+    id: uuid.UUID
+    email: str
+    role: str
+
+
+def get_current_principal(current_user: User = Depends(get_current_user)) -> AuthPrincipal:
+    return AuthPrincipal(id=current_user.id, email=current_user.email, role=current_user.role)
 
 
 def require_role(*roles: str) -> Callable[[User], User]:

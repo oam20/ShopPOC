@@ -1,14 +1,16 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import { ApiError, authApi, cartApi } from "@/lib/api";
 
-export default function AuthPage() {
+function AuthForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next") || "/";
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<"login" | "register">("register");
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -33,7 +35,7 @@ export default function AuthPage() {
     onSuccess: (data) => {
       setErrorMessage(null);
       queryClient.setQueryData(["auth", "me"], data.user);
-      router.push("/");
+      router.push(nextPath.startsWith("/") ? nextPath : "/");
     },
     onError: (err) => {
       if (err instanceof ApiError) {
@@ -155,5 +157,13 @@ export default function AuthPage() {
         </button>
       </form>
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-md p-6 text-sm text-slate-500">Loading...</div>}>
+      <AuthForm />
+    </Suspense>
   );
 }

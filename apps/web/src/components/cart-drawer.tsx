@@ -187,13 +187,23 @@ export function CartDrawer() {
             <p className="mt-1 text-xs text-slate-500">
               Prices are re-verified live from the catalog on every cart view.
             </p>
-            <button
-              type="button"
-              disabled
-              className="mt-3 w-full cursor-not-allowed rounded-lg bg-slate-300 py-2.5 text-sm font-semibold text-slate-600"
-            >
-              Checkout &amp; Stripe Pay (Coming in Phase 3)
-            </button>
+            {cart.mode === "user" ? (
+              <Link
+                href="/checkout"
+                onClick={closeDrawer}
+                className="mt-3 block w-full rounded-lg bg-slate-900 py-2.5 text-center text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                Proceed to Checkout →
+              </Link>
+            ) : (
+              <Link
+                href="/auth?next=/checkout"
+                onClick={closeDrawer}
+                className="mt-3 block w-full rounded-lg bg-indigo-700 py-2.5 text-center text-sm font-semibold text-white hover:bg-indigo-800"
+              >
+                Sign in to Checkout →
+              </Link>
+            )}
           </div>
         )}
       </aside>
